@@ -1846,11 +1846,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:variable name="binding" as="element(xforms:bind)?" select="map:get($properties,'binding')"/>
         <xsl:variable name="namespace-context" as="element()" select="map:get($properties,'namespace-context')"/>
         
-<<<<<<< HEAD
-        <xsl:variable name="instanceField" as="node()?" select="xforms:evaluate-xpath-with-instance-id($nodeset,$instance-context,$namespace-context)"/>                
-=======
-        <xsl:variable name="instanceField" as="node()?" select="xforms:evaluate-xpath-with-instance-id($nodeset,$instance-context,$namespace-context)"/>   
->>>>>>> fc72bdd (Bug fix to itemset handling)
+<xsl:variable name="instanceField" as="node()?" select="xforms:evaluate-xpath-with-instance-id($nodeset,$instance-context,$namespace-context)"/>                
         
         <xsl:variable name="selectedValue" as="xs:string">
             <xsl:choose>
@@ -2110,24 +2106,19 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             <xd:p>Template for xforms:itemset element.</xd:p>
             <xd:p>Generates HTML option elements according to evaluation of @ref.</xd:p>
         </xd:desc>
+        <xd:param name="properties">Map of properties of this xform element. (See template for "get-properties" mode.)</xd:param>
         <xd:param name="default-namespace-context">The HTML element that contains the XForm. Used when called from "refreshOutputs-JS" template.</xd:param>
     </xd:doc>
     <xsl:template match="xforms:itemset" mode="get-html">
-<<<<<<< HEAD
         <xsl:param name="properties" as="map(*)?"/>
         <xsl:param name="default-namespace-context" as="element()?" required="no" tunnel="yes"/>
         <xsl:variable name="namespace-context" as="element()" select="if (exists($properties)) then map:get($properties,'namespace-context') else $default-namespace-context"/>
-=======
-        <xsl:param name="default-namespace-context" as="element()?" required="no"/>
->>>>>>> fc72bdd (Bug fix to itemset handling)
         
         <xsl:message use-when="$debugMode">[xforms:itemset] Generate HTML for itemset</xsl:message>
         
         <xsl:variable name="properties-itemset" as="map(*)">
             <xsl:apply-templates select="." mode="get-properties"/>
         </xsl:variable>
-        <xsl:variable name="namespace-context" as="element()" select="(map:get($properties,'namespace-context'),$default-namespace-context)[1]"/>
-        
         <xsl:variable name="refi" as="xs:string" select="map:get($properties-itemset,'nodeset')"/>
         <xsl:variable name="this-instance-id" as="xs:string" select="map:get($properties-itemset,'instance-context')"/>
         <xsl:variable name="model-ref" as="xs:string" select="map:get($properties-itemset,'model-id')"/>
@@ -4485,10 +4476,6 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                 <xsl:with-param name="action-map" select="$action-map" tunnel="yes"/>
             </xsl:call-template>
         </xsl:for-each>  
-        
-        <xsl:if test="$event-name eq 'xforms-ready'">
-            <xsl:call-template name="xforms-refresh"/>
-        </xsl:if>
         
         <xsl:message use-when="$debugMode"><xsl:sequence select="$log-label"/> END</xsl:message>
         
