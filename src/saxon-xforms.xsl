@@ -74,7 +74,10 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
     
     <!-- Shallow copy by default, e.g. for passing through HTML elements within the XForm. -->
     <xsl:mode on-no-match="shallow-copy"/>
-        
+
+    <xsl:param static="yes" name="debugMode" select="false()" as="xs:boolean"/>
+    <xsl:param static="yes" name="debugTiming" select="false()" as="xs:boolean"/>
+
     <xsl:param name="xforms-instance-id" select="'xforms-jinstance'" as="xs:string" required="no"/>
     <xsl:param name="xforms-cache-id" select="'xforms-cache'" as="xs:string" required="no"/>
     
@@ -105,8 +108,6 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
     <!-- Set XForms doc, either from a location passed as the $xforms-file-global parameter or the actual source document -->
     <xsl:param name="xforms-doc-global" as="document-node()?" required="no" select="if (exists($xforms-file-global) and fn:doc-available($xforms-file-global)) then fn:doc($xforms-file-global) else (if (exists(/) and namespace-uri(/*) = ('http://www.w3.org/2002/xforms','http://www.w3.org/1999/xhtml')) then (/) else ())"/>
 
-    <xsl:param static="yes" name="debugMode" select="false()" as="xs:boolean"/>
-    <xsl:param static="yes" name="debugTiming" select="false()" as="xs:boolean"/>
     <xsl:variable static="yes" name="global-default-model-id" select="'saxon-forms-default-model'" as="xs:string"/>
     <xsl:variable static="yes" name="global-default-instance-id" select="'saxon-forms-default-instance'" as="xs:string"/>
     <xsl:variable static="yes" name="global-default-submission-id" select="'saxon-forms-default-submission'" as="xs:string"/>
@@ -433,6 +434,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             <xsl:with-param name="form-control" select="."/>
             <xsl:with-param name="default-namespace-context" as="element()" select="js:getXFormsDoc()/*" tunnel="yes"/>
         </xsl:call-template>
+        
         <xsl:call-template name="outermost-action-handler">
             <xsl:with-param name="default-namespace-context" as="element()" select="js:getXFormsDoc()/*" tunnel="yes"/>
         </xsl:call-template>
@@ -452,7 +454,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
     <xd:doc scope="component">
         <xd:desc>Handle change to HTML form control value. Exceptions: when input or textarea has "incremental" set we use the "onkeyup" mode; we only handle change on a select when it has "incremental" set.</xd:desc>
     </xd:doc>
-    <xsl:template match="(*:input|*:textarea)[not(xforms:hasClass(.,'incremental'))] | *:select" mode="ixsl:onchange">
+    <xsl:template match="(*:input|*:textarea)[not(xforms:hasClass(.,'incremental'))] | *:select[xforms:hasClass(.,'incremental')]" mode="ixsl:onchange">
         <xsl:message use-when="$debugMode">[isxl:onchange mode] HTML form control '<xsl:sequence select="name()"/>' value changed</xsl:message>
         
         <xsl:call-template name="action-setvalue-form-control">
@@ -460,6 +462,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             <xsl:with-param name="dispatch-value-changed" select="xforms:hasClass(.,'incremental')"/>
             <xsl:with-param name="default-namespace-context" as="element()" select="js:getXFormsDoc()/*" tunnel="yes"/>
         </xsl:call-template>
+        
         <xsl:call-template name="outermost-action-handler">
             <xsl:with-param name="default-namespace-context" as="element()" select="js:getXFormsDoc()/*" tunnel="yes"/>
         </xsl:call-template>
@@ -1219,6 +1222,10 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:param name="replace" as="xs:string?" required="no"/>
         <xsl:param name="default-namespace-context" as="element()" required="yes" tunnel="yes"/>
         
+        <xsl:variable name="time-id" as="xs:string" select="'[HTTPsubmit]'"/>
+        <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id)" />
+        
+        
         <xsl:variable name="refi" as="xs:string" select="concat('instance(''', $instance-id, ''')/')"/>
         
         <!-- 
@@ -1265,7 +1272,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                           <xsl:sequence select="js:setInstance($instance-id,$response/*)"/>
                           <!--<xsl:sequence select="js:debugAlert('Instance ID replace ' || $instance-id || ' with ' || serialize(js:getInstance($instance-id)))"/>-->
                           
-                         <xsl:message use-when="$debugMode">[HTTPsubmit] response body: <xsl:value-of select="serialize($response)"/></xsl:message>
+                         <!--<xsl:message use-when="$debugMode">[HTTPsubmit] response body: <xsl:value-of select="serialize($response)"/></xsl:message>-->
                       </xsl:when>
                       <xsl:when test="$replace = 'text' and exists($targetref) and $response castable as xs:string">
                           <!--<xsl:message use-when="$debugMode">[HTTPsubmit] response text: <xsl:sequence select="$response"/></xsl:message>-->
@@ -1305,7 +1312,10 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                   <xsl:call-template name="xforms-submit-done"/>
               </xsl:otherwise>
           </xsl:choose>
-      </xsl:template>
+        
+        <xsl:sequence use-when="$debugTiming" select="js:endTime($time-id)" />
+        
+    </xsl:template>
 
 
     <xd:doc scope="component">
@@ -1549,7 +1559,6 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:sequence use-when="$debugTiming" select="js:endTime($time-id-get-html)" />
         
         <!-- register outputs (except those inside a repeat) -->
-        <xsl:variable name="time-id-register-outputs" as="xs:string" select="concat('XForms ', local-name(), ' get relevant status ', generate-id())"/>
         
         <!-- 
             not(ancestor::xforms:itemset[ancestor::xforms:*[xforms:usesIndexFunction(.)]] or ancestor::xforms:repeat)
@@ -2415,7 +2424,6 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                     <xsl:copy-of select="@*[local-name() != 'submission']"/>
                     
                     <xsl:if test="map:contains($submissions, $submission-id) or $submission-id = map:get($submission-map,'@id')">
-                        <xsl:message use-when="$debugMode">[xforms:submit] Submission found</xsl:message>
                         <xsl:attribute name="data-submit" select="$submission-id"/>
                     </xsl:if>
                     <xsl:attribute name="instance-context" select="$instance-context"/>
@@ -3544,9 +3552,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:param name="instance-context" as="xs:string" tunnel="yes"/>
         <xsl:param name="data-type" as="xs:string" required="no" select="''"/>
         <xsl:param name="additional-class-values" as="xs:string*"/>
-        
-        <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id-register-outputs)" />
-        
+                
         <!--  and not(ancestor::xforms:*[xforms:usesIndexFunction(.)]) -->
         <xsl:if test="not(ancestor::xforms:repeat)">
             <xsl:variable name="output-map" as="map(*)">
@@ -3588,8 +3594,6 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             </xsl:message>
             <xsl:sequence select="js:addOutput($id , $output-map)" />
         </xsl:if>
-        
-        <xsl:sequence use-when="$debugTiming" select="js:endTime($time-id-register-outputs)" />
         
     </xsl:template>
     
@@ -4143,7 +4147,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                 
                 <xsl:variable name="requestBody" as="node()?" select="xforms:evaluate-xpath-with-context-node($refi,$instanceXML-submit,$default-namespace-context)"/>
                 
-                <xsl:message use-when="$debugMode">[xforms-submit] Request body: <xsl:sequence select="fn:serialize($requestBody)"/></xsl:message>
+                <!--<xsl:message use-when="$debugMode">[xforms-submit] Request body: <xsl:sequence select="fn:serialize($requestBody)"/></xsl:message>-->
                 
                 <xsl:variable name="requestBodyDoc" as="document-node()?">
                     <xsl:if test="$requestBody[self::element()]">
