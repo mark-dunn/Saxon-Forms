@@ -8,7 +8,7 @@
     xmlns:math="http://www.w3.org/2005/xpath-functions/math"
     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
     xmlns:xforms="http://www.w3.org/2002/xforms" 
-    xmlns:xhtml="http://www.w3.org/1999/xhtml"
+    xmlns:h="http://www.w3.org/1999/xhtml"
     xmlns:js="http://saxonica.com/ns/globalJS" 
     xmlns:ixsl="http://saxonica.com/ns/interactiveXSLT"
     xmlns:sfl="http://saxonica.com/ns/forms-local"
@@ -202,7 +202,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                     <xsl:sequence select="fn:doc($xforms-file)"/>
                 </xsl:when>
                 <!-- if the "global" xforms doc is HTML we take this (iframe) HTML  -->
-                <xsl:when test="exists($xforms-doc-global/xhtml:html)">
+                <xsl:when test="exists($xforms-doc-global/h:html)">
                     <xsl:message use-when="$debugMode">[xformsjs-main] Using $xforms-doc-global HTML document</xsl:message>
                     <xsl:sequence select="$xforms-doc-local"/>
                 </xsl:when>
@@ -231,7 +231,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:sequence select="js:setXFormsDoc($xform-doc-ns)"/>
         <xsl:sequence select="js:setXForm($xform)"/>
         
-        <xsl:variable name="models" as="element(xforms:model)*" select="$xform-doc-ns/(xforms:xform|xhtml:html/xhtml:head)/xforms:model"/>
+        <xsl:variable name="models" as="element(xforms:model)*" select="$xform-doc-ns/(xforms:xform|h:html/h:head)/xforms:model"/>
         <xsl:variable name="first-model" as="element(xforms:model)?" select="$models[1]"/>
         <xsl:variable name="first-model-id" as="attribute()?" select="$first-model/@id"/>
         <xsl:variable name="first-instance" as="element(xforms:instance)" select="$first-model/xforms:instance[1]"/>
@@ -317,9 +317,9 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id)" />
                 
         <xsl:choose>
-            <xsl:when test="exists($xform-doc-ns/xhtml:html)">
+            <xsl:when test="exists($xform-doc-ns/h:html)">
                 <xsl:message use-when="$debugMode">[xformsjs-main] Replacing HTML body</xsl:message>
-                <xsl:apply-templates select="ixsl:page()/xhtml:html/xhtml:body">
+                <xsl:apply-templates select="ixsl:page()/h:html/h:body">
                     <xsl:with-param name="bindings-js" select="js:getBindings()" as="element(xforms:bind)*" tunnel="yes"/>
                     <xsl:with-param name="submissions" select="$submissions" as="map(xs:string, map(*))" tunnel="yes"/>
                     <xsl:with-param name="model-key" select="$default-model-id" tunnel="yes"/>
@@ -367,7 +367,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
     <xd:doc scope="component">
         <xd:desc>Add Javascript from variable in imported xforms-javascript-library.xsl to HTML head element (if it has not already been added, e.g. when refreshing the page).</xd:desc>
     </xd:doc>
-    <xsl:template match="*:head" mode="set-js">
+    <xsl:template match="h:head" mode="set-js">
         <!-- 
             for ixsl:page() 
             see http://www.saxonica.com/saxon-js/documentation/index.html#!ixsl-extension/functions/page
@@ -394,11 +394,11 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xd:desc>Replace content of HTML body element, when XForm is embedded within XHTML.</xd:desc>
         <xd:param name="default-namespace-context">The HTML element that contains the XForm.</xd:param>
     </xd:doc>
-    <xsl:template match="*:body">
+    <xsl:template match="h:body">
         <xsl:param name="default-namespace-context" as="element()" tunnel="yes"/>
         <xsl:result-document href="?." method="ixsl:replace-content">
             <xsl:comment>Replacing HTML body with processed XForm</xsl:comment>
-            <xsl:apply-templates select="$default-namespace-context/xhtml:head/xhtml:model, $default-namespace-context/xhtml:body/*"/>
+            <xsl:apply-templates select="$default-namespace-context/h:head/h:model, $default-namespace-context/h:body/*"/>
         </xsl:result-document>   
     </xsl:template>
     
@@ -427,7 +427,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
     <xd:doc scope="component">
         <xd:desc>Handle incremental change to HTML input</xd:desc>
     </xd:doc>
-    <xsl:template match="(*:input|*:textarea)[xforms:hasClass(.,'incremental')]" mode="ixsl:onkeyup">
+    <xsl:template match="(h:input|h:textarea)[xforms:hasClass(.,'incremental')]" mode="ixsl:onkeyup">
         <!--<xsl:variable name="key" select="ixsl:get(ixsl:event(), 'key')" />
         <xsl:message use-when="$debugMode">KEY PRESS: <xsl:value-of select="$key"/></xsl:message>-->
         <xsl:call-template name="action-setvalue-form-control">
@@ -452,9 +452,9 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
 
 
     <xd:doc scope="component">
-        <xd:desc>Handle change to HTML form control value. Exceptions: when input or textarea has "incremental" set we use the "onkeyup" mode; we only handle change on a select when it has "incremental" set.</xd:desc>
+        <xd:desc>Handle change to HTML form control value. Exceptions: when input or textarea has "incremental" set we use the "onkeyup" mode.</xd:desc>
     </xd:doc>
-    <xsl:template match="(*:input|*:textarea)[not(xforms:hasClass(.,'incremental'))] | *:select[xforms:hasClass(.,'incremental')]" mode="ixsl:onchange">
+    <xsl:template match="(h:input|h:textarea)[not(xforms:hasClass(.,'incremental'))] | *:select" mode="ixsl:onchange">
         <xsl:message use-when="$debugMode">[isxl:onchange mode] HTML form control '<xsl:sequence select="name()"/>' value changed</xsl:message>
         
         <xsl:call-template name="action-setvalue-form-control">
@@ -475,7 +475,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             <xd:p>Highlight repeat item when selected</xd:p>
         </xd:desc>
     </xd:doc>
-    <xsl:template match="*:div[@data-repeat-item = 'true']//*[self::*:span or self::*:input]" mode="ixsl:onclick">
+    <xsl:template match="h:div[@data-repeat-item = 'true']//*[self::*:span or self::*:input]" mode="ixsl:onclick">
         <xsl:if test="exists(@id) and not(@id = '')">
             <xsl:sequence select="js:highlightClicked( string(@id) )"/>
         </xsl:if>
@@ -1194,7 +1194,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
     <xd:doc scope="component">
         <xd:desc>Handle HTML submission</xd:desc>
     </xd:doc>
-    <xsl:template match="*:button[exists(@data-submit)]" mode="ixsl:onclick">
+    <xsl:template match="h:button[exists(@data-submit)]" mode="ixsl:onclick">
                 
         <xsl:call-template name="xforms-submit">
             <xsl:with-param name="submission" select="string(./@data-submit)"/>
@@ -1399,19 +1399,23 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
 
         <xsl:variable name="log-label" as="xs:string" select="concat('[',name(),' match template]')"/>
         <xsl:message use-when="$debugMode"><xsl:sequence select="$log-label"/> START</xsl:message>
-        
-        <xsl:variable name="time-id" as="xs:string" select="concat('XForms ', local-name(), ' ', generate-id())"/>
-        <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id)" />
-        
+               
         <xsl:variable name="string-position" as="xs:string" select="if ($context-position != '') then $context-position else string($position)"/>
         <xsl:variable name="myid" as="xs:string" select="
             if (exists(@id)) 
             then concat(@id, '-', $string-position)
             else concat( generate-id(), '-', $string-position )"/>
-       
+ 
+        <xsl:variable name="time-id" as="xs:string" select="concat('XForms ', local-name(), ' ', $myid)"/>
+        <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id)" />
+        
+        <xsl:variable name="time-id-get-properties" as="xs:string" select="concat('XForms ', local-name(), ' get properties for ', $myid)"/>
+        <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id-get-properties)" />
+        
         <xsl:variable name="properties" as="map(*)">
             <xsl:apply-templates select="." mode="get-properties"/>
         </xsl:variable>
+        <xsl:sequence use-when="$debugTiming" select="js:endTime($time-id-get-properties)" />
         
         <xsl:variable name="refi" as="xs:string" select="map:get($properties,'nodeset')"/>
         <xsl:variable name="this-instance-id" as="xs:string" select="map:get($properties,'instance-context')"/>
@@ -2235,7 +2239,6 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                 <xsl:with-param name="nodeset" as="xs:string" select="$nodeset" tunnel="yes"/>
             </xsl:apply-templates>
         </div>
-        
         <xsl:message use-when="$debugMode"><xsl:sequence select="$log-label"/> END</xsl:message>
     </xsl:template>
     
@@ -2257,12 +2260,16 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:param name="recalculate" as="xs:boolean" required="no" select="fn:false()" tunnel="yes"/>
         <xsl:param name="refreshRepeats" as="xs:boolean" required="no" select="fn:false()" tunnel="yes"/>
         
+        
         <xsl:variable name="string-position" as="xs:string" select="if ($context-position != '') then $context-position else string($position)"/>
         <xsl:variable name="myid" as="xs:string" select="
             if (exists(@id)) 
             then @id
             else concat( generate-id(), '-', $string-position )"/>
-                
+        
+        <xsl:variable name="time-id" as="xs:string" select="concat('XForms ', local-name(), ' get instance field ', $myid)"/>
+        <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id)" />
+        
         <xsl:variable name="properties" as="map(*)">
             <xsl:apply-templates select="." mode="get-properties"/>
         </xsl:variable>
@@ -2376,6 +2383,8 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         
         <!-- set index  -->
         <xsl:sequence select="js:setRepeatIndex($myid, $this-index)"/>
+        
+        <xsl:sequence use-when="$debugTiming" select="js:endTime($time-id)" />
         
     </xsl:template>
 
@@ -2505,7 +2514,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
     <xd:doc scope="component">
         <xd:desc>Handle HTML button click</xd:desc>
     </xd:doc>
-    <xsl:template match="(*:a|*:button)[exists(@data-action)]" mode="ixsl:onclick">      
+    <xsl:template match="(h:a|h:button)[exists(@data-action)]" mode="ixsl:onclick">      
         <xsl:call-template name="DOMActivate">
             <xsl:with-param name="form-control" select="."/>
             <xsl:with-param name="default-namespace-context" as="element()" select="js:getXFormsDoc()/*" tunnel="yes"/>
@@ -2678,7 +2687,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             <xd:p>Return value of HTML form field</xd:p>
         </xd:desc>
     </xd:doc>
-    <xsl:template match="*:input" mode="get-field">
+    <xsl:template match="h:input" mode="get-field">
 
         <xsl:choose>
             <xsl:when test="exists(@type) and @type = 'checkbox'">
@@ -2696,7 +2705,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             <xd:p>Return value of HTML form field</xd:p>
         </xd:desc>
     </xd:doc>
-    <xsl:template match="*:select" mode="get-field">
+    <xsl:template match="h:select" mode="get-field">
 
         <xsl:sequence select="ixsl:get(./option[ixsl:get(., 'selected') = true()], 'value')"/>
     </xsl:template>
@@ -2706,7 +2715,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             <xd:p>Return value of HTML form field</xd:p>
         </xd:desc>
     </xd:doc>
-    <xsl:template match="*:textarea" mode="get-field">
+    <xsl:template match="h:textarea" mode="get-field">
 
         <xsl:sequence select="ixsl:get(., 'value')"/>
     </xsl:template>
@@ -2718,7 +2727,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         </xd:desc>
         <xd:param name="value">Value to set</xd:param>
     </xd:doc>
-    <xsl:template match="*:input" mode="set-field">
+    <xsl:template match="h:input" mode="set-field">
         <xsl:param name="value" select="''" tunnel="yes"/>
 
         <xsl:choose>
@@ -2738,7 +2747,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         </xd:desc>
         <xd:param name="value">Value to set</xd:param>
     </xd:doc>
-    <xsl:template match="*:select" mode="set-field">
+    <xsl:template match="h:select" mode="set-field">
         <xsl:param name="value" select="''" tunnel="yes"/>
         
         <xsl:message use-when="$debugMode">[mode set-field for select] Setting select value for '<xsl:value-of select="@id"/>' to '<xsl:sequence select="$value"/>'</xsl:message>
@@ -2753,7 +2762,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         </xd:desc>
         <xd:param name="value">Value to set</xd:param>
     </xd:doc>
-    <xsl:template match="*:textarea" mode="set-field">
+    <xsl:template match="h:textarea" mode="set-field">
         <xsl:param name="value" select="''" tunnel="yes" />
         <ixsl:set-property name="value" select="$value" object="."/>
     </xsl:template>
@@ -3008,11 +3017,6 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:param name="binding" as="element(xforms:bind)?" tunnel="yes"/>
         <xsl:param name="namespace-context" as="element()?"/>
         
-        <xsl:variable name="time-id-ns-context" as="xs:string" select="concat('getRelevantStatus (get namespace context)) ', generate-id())"/>
-        <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id-ns-context)" />
-        
-        <xsl:sequence use-when="$debugTiming" select="js:endTime($time-id-ns-context)" />
-        
         <xsl:variable name="time-id-evaluate" as="xs:string" select="concat('getRelevantStatus (evaluate)) ', generate-id())"/>
         <xsl:sequence use-when="$debugTiming" select="js:startTime($time-id-evaluate)" />
       
@@ -3153,11 +3157,11 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             
             <xsl:variable name="htmlWrapper" as="element()?" select="$associated-form-control/parent::*"/>
             
-            <xsl:if test="exists($htmlWrapper) and ($associated-form-control[self::xhtml:input or self::xhtml:textarea or self::xhtml:select])">
+            <xsl:if test="exists($htmlWrapper) and ($associated-form-control[self::h:input or self::h:textarea or self::h:select])">
                 <ixsl:set-attribute name="class" select="$htmlClass" object="$htmlWrapper"/>
             </xsl:if>
             
-            <xsl:if test="$associated-form-control[self::xhtml:input]">
+            <xsl:if test="$associated-form-control[self::h:input]">
                 <ixsl:set-attribute name="class" select="$htmlClass" object="$associated-form-control"/>
             </xsl:if>
             
@@ -3242,7 +3246,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
             
             <xsl:choose>
                 <!-- disable/enable button -->
-                <xsl:when test="self::xhtml:button">
+                <xsl:when test="self::h:button">
                     <xsl:variable name="class" as="xs:string" select="string(@class)"/>
                     <xsl:choose>
                         <xsl:when test="$relevantStatus">
@@ -3274,7 +3278,7 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
                 </xsl:when>
                 <xsl:otherwise>
                     <ixsl:set-style name="display" select="'none'" object="."/>
-                    <xsl:if test="exists($htmlWrapper[self::xhtml:span or self::xhtml:div/xhtml:select])">
+                    <xsl:if test="exists($htmlWrapper[self::h:span or self::h:div/h:select])">
                         <ixsl:set-style name="display" select="'none'" object="$htmlWrapper"/>
                     </xsl:if>
                 </xsl:otherwise>
@@ -4789,9 +4793,21 @@ doctype-system="http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"/>
         <xsl:message use-when="$debugMode">[xforms-value-changed] Updated XML: <xsl:sequence select="serialize($updatedInstanceXML)"/></xsl:message>
         
         <xsl:sequence select="js:setInstance($instance-id,$updatedInstanceXML)"/>
-
-        <xsl:sequence select="js:setDeferredUpdateFlags(('recalculate','revalidate','refresh'))" />    
-
+        
+        <!-- 
+            recalculate but don't refresh when select value is changed
+        -->
+        <xsl:choose>
+            <xsl:when test="$form-control[self::h:select]">
+                <xsl:sequence select="js:setDeferredUpdateFlags(('recalculate','revalidate'))" />
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:sequence select="js:setDeferredUpdateFlags(('recalculate','revalidate','refresh'))" />    
+                
+            </xsl:otherwise>
+        </xsl:choose>
+        
+        
         <!-- 
             MD 2020-04-13 
             this event should be dispatched during xforms-refresh 
